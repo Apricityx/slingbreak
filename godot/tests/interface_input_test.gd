@@ -32,6 +32,7 @@ func _run() -> void:
 	app.session.runtime.board_entrance=null;app.session.runtime.entrance_held=false;app.session.runtime.phase="ready";app.session.runtime.state.coins=1000
 	app.session.command("pause",{"paused":false})
 	ui._shop();await settle()
+	await click(ui.modal_content.find_child("Node_power",true,false))
 	var before:int=app.session.frame.up.power
 	await click(ui.modal_content.find_child("Buy_power",true,false))
 	check(app.session.frame.up.power==before+1,"shop purchase button reaches original upgrade rule")

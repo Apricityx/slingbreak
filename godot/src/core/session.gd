@@ -87,7 +87,7 @@ func call_method(method: String,input: Dictionary={}) -> Variant:
 			return {"unlocked":runtime.developer.unlocked}
 		"developer":
 			var accepted:bool=runtime.developer.apply(runtime,input)
-			if accepted:save_settings()
+			if accepted:runtime.upgrade_history.clear();save_settings()
 			return {"accepted":accepted}
 		"shoot":return {"accepted":runtime.shoot(float(input.get("dx",0)),float(input.get("dy",0)))}
 		"seenVariant":
@@ -100,7 +100,13 @@ func call_method(method: String,input: Dictionary={}) -> Variant:
 			if runtime.phase=="entering":runtime.entrance_held=true;runtime.board_entrance={"start":runtime.time+3600,"end":runtime.time+3600.85}
 		"landEntrance":
 			if runtime.phase=="entering":runtime.entrance_held=false;runtime.board_entrance={"start":runtime.time,"end":runtime.time+0.85}
-		"buy":return {"accepted":runtime.buy(input.get("key",""),input.get("node",""))}
+		"buy":
+			var quantity:Variant=input.get("quantity",1)
+			if not Progress.finite_number(quantity,-1,5,true):return {"accepted":false}
+			return {"accepted":runtime.buy(input.get("key",""),input.get("node",""),int(quantity))}
+		"perk":return {"accepted":runtime.equip_perk(input.get("id",""),input.get("replace",""))}
+		"undoUpgrade":return {"accepted":runtime.undo_upgrade()}
+		"leaveShop":runtime.upgrade_history.clear()
 		"pause":runtime.paused=input.get("paused",false);runtime.drag=null
 		"drag":runtime.drag={"dx":float(input.get("dx",0)),"dy":float(input.get("dy",0))} if input.get("active",false) else null
 		"pointer":runtime.pointer=Vector2(input.get("x",0),input.get("y",0)) if input.get("active",false) and not input.get("touch",false) else null
@@ -109,7 +115,7 @@ func call_method(method: String,input: Dictionary={}) -> Variant:
 		"reroll":
 			if runtime.phase!="draft" or runtime.paused or runtime.state.rerolls<=0:return {"accepted":false}
 			var old:Dictionary=runtime.state.draft
-			runtime.state.rerolls-=1
+			runtime.upgrade_history.clear();runtime.state.rerolls-=1
 			runtime.state.draft={"level":runtime.state.level,"options":runtime.roll(old.options),"rerolled":old.get("rerolled",0)+1}
 			return {"accepted":true}
 		"offerSwap":
@@ -117,7 +123,7 @@ func call_method(method: String,input: Dictionary={}) -> Variant:
 			if runtime.phase!="ready" or not runtime.rank(target) or runtime.state.rerolls<=0:return {"offer":null}
 			var previous:Array=[]
 			if runtime.state.swapOffer is Dictionary and runtime.state.swapOffer.target==target:previous=runtime.state.swapOffer.options
-			runtime.state.rerolls-=1
+			runtime.upgrade_history.clear();runtime.state.rerolls-=1
 			runtime.state.swapOffer={"level":runtime.state.level,"target":target,"options":runtime.roll(previous)}
 			return {"offer":runtime.state.swapOffer}
 		"swap":
@@ -126,7 +132,7 @@ func call_method(method: String,input: Dictionary={}) -> Variant:
 			if runtime.phase!="ready" or not offer is Dictionary or offer.level!=runtime.state.level or offer.target!=target or not id in offer.options or not runtime.rank(target) or runtime.rank(id):return {"accepted":false}
 			var queue:Dictionary={}
 			for key in runtime.state.skills:queue[id if key==target else key]=1
-			runtime.state.skills=queue;runtime.state.swapOffer=null;runtime.apply_passives();runtime.cue("upgrade")
+			runtime.upgrade_history.clear();runtime.state.skills=queue;runtime.state.swapOffer=null;runtime.apply_passives();runtime.cue("upgrade")
 			return {"accepted":true}
 		"predict":return runtime.predict(Vector2(input.x,input.y),Vector2(input.vx,input.vy),input.get("distance",720))
 		"skipClear":

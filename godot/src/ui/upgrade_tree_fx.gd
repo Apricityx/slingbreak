@@ -24,6 +24,7 @@ func _process(delta:float) -> void:
 
 func advance(delta:float) -> void:
 	clock+=maxf(0,delta)
+	if bursts.is_empty() and paths.is_empty():return
 	bursts=bursts.filter(func(event):return clock-event.born<LIFE)
 	paths=paths.filter(func(event):return clock-event.born<.7)
 	queue_redraw()

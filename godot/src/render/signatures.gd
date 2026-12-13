@@ -15,7 +15,11 @@ func prepare(ids:Array) -> void:
 	for id in ids:
 		if not shapes.has(id) or meshes.has(id) or id in pending:continue
 		var path:="res://assets/strokes/"+str(id)+".res"
-		if ResourceLoader.load_threaded_request(path)==OK:pending.append(id)
+		if ResourceLoader.load_threaded_request(path)==OK:
+			pending.append(id)
+			# The headless dummy renderer cannot allocate mesh RIDs concurrently
+			# with the board's Polygon2D nodes. Keep real renderers asynchronous.
+			if DisplayServer.get_name()=="headless":finish_loading()
 
 func collect() -> void:
 	for id in pending.duplicate():

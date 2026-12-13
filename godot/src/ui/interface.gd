@@ -2,6 +2,7 @@ extends Control
 ## Native Controls consume semantic state. No damage, rewards or draw weights
 ## are calculated here. Modal input and prior pause state have a single owner.
 signal action(method: String,input: Dictionary)
+signal shop_visible(open:bool)
 const Presentation = preload("res://src/ui/presentation.gd")
 const Pages = preload("res://src/ui/pages.gd")
 const Report = preload("res://src/ui/report.gd")
@@ -58,7 +59,6 @@ var boss_key := ""
 var achievement_cards: Control
 var last_level:=0
 var shop_state:=""
-var shop_theme:=""
 var detail_state:=""
 var rolling:=false
 var motion_layer:Control
@@ -213,6 +213,10 @@ func present(value: Dictionary) -> void:
 		if modal_kind=="settings":_settings.call_deferred()
 	if current_theme!=value.theme:
 		current_theme=value.theme;visuals.mode=current_theme;_build_hud()
+		# Z order affects drawing only. Keep the retained shop ahead of newly
+		# created HUD controls for input as well after toggling its theme.
+		if modal_kind=="shop" and panel!=null:
+			move_child(scrim,-1);move_child(panel,-1)
 	if hud_nodes.is_empty(): return
 	var achievement: Dictionary=value.achievement if value.get("achievement") is Dictionary else {}
 	_set_level("%02d" % (value.transition.report.level if value.phase=="clearing" and value.transition.report is Dictionary else value.level),value.reduced)
@@ -333,7 +337,7 @@ func present(value: Dictionary) -> void:
 	_update_report(value)
 	_update_wipe(value)
 	_update_pause(value)
-	if modal_kind=="shop" and shop_state!=JSON.stringify([value.shop,value.mastery,value.coins,value.phase,value.paused,value.theme]):_shop()
+	if modal_kind=="shop" and shop_state!=_shop_signature(value):_shop()
 	if modal_kind=="detail" and detail_state!=JSON.stringify([value.swapOffer,value.rerolls,value.canSwap,value.theme]):_detail(detail_id)
 	if modal_kind=="library":pages.setup(self);pages.update_library()
 	if modal_kind in ["equipment","achievements"]:pages.setup(self);pages.update_equipment()
@@ -431,7 +435,7 @@ func _set_level(text:String,reduced:bool) -> void:
 		hud_values.level=text
 		if reduced:Motion.stop(label);label.position=Vector2(58,56);label.scale=Vector2.ONE;label.modulate.a=1.0
 		return
-	if not hud_values.has("level") or reduced:
+	if not hud_values.has("level") or reduced or modal_kind=="shop":
 		Motion.stop(label);label.position=Vector2(58,56);label.scale=Vector2.ONE;label.modulate.a=1.0
 		label.text=text;hud_values.level=text;return
 	var direction:=1.0 if int(text)>=int(label.text) else -1.0
@@ -868,6 +872,9 @@ func _close(force_fold:bool=false) -> void:
 	sheet_serial+=1;rolling=false
 	morph_from=Rect2();morph_scroll=-1;modal_enter_pending=false
 	modal_kind=""
+	if closing_kind=="shop":
+		shop_visible.emit(false)
+		if frame.canUndoUpgrade:action.emit("leaveShop",{})
 	if panel!=null:
 		if not frame.get("reduced",false):
 			Motion.stop(panel);panel.set_meta("retiring",true)
@@ -1203,12 +1210,16 @@ func _reset_run() -> void:
 	else:action.emit("reset",{})
 	choosing=false;present(frame)
 
+func _shop_signature(f:Dictionary) -> String:
+	return JSON.stringify([f.up,f.mastery,f.perks,f.coins,f.rerolls,f.level,f.priceScale,f.forgeReady,f.canUndoUpgrade,f.phase,f.paused,f.theme,f.reduced,f.baseHp])
+
 func _shop() -> void:
-	shop_state=JSON.stringify([frame.shop,frame.mastery,frame.coins,frame.phase,frame.paused,frame.theme])
-	if modal_kind=="shop" and panel!=null and shop_theme==frame.theme:
+	if is_instance_valid(level_ghost):level_ghost.hide()
+	shop_state=_shop_signature(frame)
+	if modal_kind=="shop" and panel!=null:
 		pages.setup(self);pages.update_shop();return
-	shop_theme=frame.theme
 	_open("","shop")
+	shop_visible.emit(true)
 	pages.setup(self);pages.shop()
 
 func _detail(id: String) -> void:
@@ -1334,6 +1345,8 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 		elif event.keycode==KEY_ESCAPE:get_viewport().set_input_as_handled()
 	elif event.keycode==KEY_ESCAPE:
+		if modal_kind=="shop" and modal_content.get_node("UpgradeTree").dismiss_sheet():
+			get_viewport().set_input_as_handled();return
 		if modal_kind!="": _close()
 		else: action.emit("pause",{"paused":not frame.paused})
 		get_viewport().set_input_as_handled()

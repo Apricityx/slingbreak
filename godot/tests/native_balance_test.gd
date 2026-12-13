@@ -24,14 +24,14 @@ func run() -> void:
 	var previous_damage_gain:=INF;var previous_income_gain:=INF
 	for rank_value in [0,1,10,100,1000,10000]:
 		g.state.mastery={"arrow":rank_value,"brick":rank_value,"comboCap":rank_value}
-		var damage:float=g.base_damage();var brick_value:float=Upgrades.brick_value(20,rank_value)
+		var damage:float=g.base_damage();var brick_value:float=Upgrades.brick_value(36,rank_value)
 		var preview:Array=g.upgrade_nodes()
 		for id in ["mastery_arrow","mastery_brick","mastery_combo"]:
 			var node:Dictionary=preview.filter(func(n):return n.id==id)[0]
 			check(node.before[0][1]!=node.after[0][1],"late marginal gain remains readable: "+id)
 		g.state.mastery.arrow+=1;g.state.mastery.brick+=1
 		var damage_gain:float=g.base_damage()-damage
-		var income_gain:float=Upgrades.brick_value(20,rank_value+1)-brick_value
+		var income_gain:float=Upgrades.brick_value(36,rank_value+1)-brick_value
 		check(damage_gain>0 and damage_gain<previous_damage_gain,"damage gains diminish without stopping")
 		check(income_gain>0 and income_gain<previous_income_gain,"income gains diminish without stopping")
 		previous_damage_gain=damage_gain;previous_income_gain=income_gain
@@ -40,12 +40,13 @@ func run() -> void:
 	for key in Upgrades.CAPS:
 		for rank_value in range(Upgrades.CAPS[key]):total+=Upgrades.base_cost(key,rank_value)
 	var core_budget:=0.0
-	for level in range(1,91):core_budget+=g.bonus(level)
-	check(total<core_budget,"core bonuses alone cover foundations before the first natural boss")
+	for level in range(1,251):core_budget+=g.bonus(level)
+	check(total<core_budget,"core bonuses alone cover foundations within 250 levels")
 	g.dispose()
 	_rerolls();_forge();_bosses();_income()
 	var baseline:Dictionary=Model.run()
-	check(baseline.milestones.complete>=40 and baseline.milestones.complete<=60,"ordinary three-kill progression completes foundations in the intended band")
+	check(baseline.milestones.complete>=170 and baseline.milestones.complete<=190,"ordinary three-kill progression completes foundations in the intended band")
+	check(baseline.milestones.endless==143 and baseline.milestones.slots_1==9 and baseline.milestones.slots_2==41 and baseline.milestones.slots_3==90,"balanced progression matches the mobile prototype")
 	var early_rate:=0.0;var late_rate:=0.0
 	for row in baseline.checkpoints:
 		if row.level>=100:check(row.hpPerDamage>=2 and row.hpPerDamage<=3.5,"ordinary durability tracks damage through level %d" % row.level)
@@ -53,7 +54,7 @@ func run() -> void:
 		if row.level==10000:late_rate=row.ranksLast100
 	check(early_rate>0 and late_rate/early_rate>.75 and late_rate/early_rate<1.5,"late purchases per hundred levels stay near the level-1000 cadence")
 	var conservative:Dictionary=Model.run({"strategy":"damage_only","core_only":true})
-	check(conservative.milestones.complete<=90,"core-only income retains foundation affordability")
+	check(conservative.milestones.complete<=250,"core-only income retains foundation affordability")
 	for row in conservative.checkpoints:
 		if row.level>=1000:check(row.hpPerDamage>2 and row.hpPerDamage<5,"core-only damage neither trivializes nor loses pace with ordinary durability")
 	var rich:Dictionary=Model.run({"kills":12,"achievements":true,"economic_envelope":true})
@@ -83,7 +84,7 @@ func _rerolls() -> void:
 
 func _forge() -> void:
 	var g:=fresh();g.state.skills={"forge":1,"bargain":1}
-	var node:Dictionary=g.upgrade_nodes().filter(func(n):return n.id=="power_1")[0]
+	var node:Dictionary=g.upgrade_nodes().filter(func(n):return n.id=="power")[0]
 	check(node.gain==2 and node.forge and node.cost==60,"preview prices one paid rank and one free rank")
 	var coins:float=g.state.coins
 	check(g.buy("power") and g.state.up.power==2 and g.state.coins==coins-60,"bounded discount/forge benefit reaches the real transaction")
@@ -114,7 +115,7 @@ func _income() -> void:
 	g.state.mastery.brick=1;var wealth_gain:float=Model.income(g,3,false)-base;g.state.mastery.brick=0
 	g.state.mastery.comboCap=1;var combo_gain:float=Model.income(g,3,false)-base;g.state.mastery.comboCap=0
 	var efficiency:float=(wealth_gain/g.mastery_cost("brick"))/(combo_gain/g.mastery_cost("comboCap"))
-	check(efficiency>.8 and efficiency<1.5,"first endless economy choices compete at ordinary three-kill combos")
+	check(efficiency>2 and efficiency<2.6,"wealth mastery is more efficient at short combos")
 	var high:float=Model.income(g,12,true)
 	check(high/base>2 and high/base<4,"long combos remain rewarding without the old fivefold level payout")
 	var cap:=1.0

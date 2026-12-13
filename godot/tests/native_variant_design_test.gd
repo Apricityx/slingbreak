@@ -101,7 +101,7 @@ func _economy() -> void:
 
 func _heat() -> void:
 	var timings:Array=[]
-	for rank in [0,5,10]:
+	for rank in [0,8,16]:
 		var g:=make("overheat");g.state.up.draw=rank;g.bricks.clear();g.obstacles.clear()
 		var rule:RefCounted=g.variants.rule
 		for i in range(60*25):

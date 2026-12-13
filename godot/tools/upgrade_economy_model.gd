@@ -37,16 +37,26 @@ static func run(config:Dictionary={}) -> Dictionary:
 		var earned:=income(g,int(config.get("kills",3)),config.get("achievements",false),config.get("core_only",false))
 		g.state.coins+=earned;total+=earned
 		if not marks.has("complete"):
+			var col:int=1 if strategy=="arsenal" else 2 if strategy=="wealth" else -1
 			while true:
-				var options:Array=g.upgrade_nodes().filter(func(n):return not n.infinite and n.available and n.affordable)
-				if options.is_empty():break
-				options.sort_custom(func(a,b):
-					var col:int=1 if strategy=="arsenal" else 2 if strategy=="wealth" else -1
-					return a.cost*(.35 if a.col==col else 1.0)<b.cost*(.35 if b.col==col else 1.0))
-				g.buy(options[0].key,options[0].id)
-				for target in ["slots_1","slots_2","slots_3","draw_3"]:
-					var node:Dictionary=Upgrades.find(target)
-					if g.state.up[node.key]>=node.end and not marks.has(target):marks[target]=level
+				var best:Dictionary={}
+				var low:=INF
+				for node in Upgrades.NODES+Upgrades.MASTERY:
+					if not Upgrades.available(g.state.up,node):continue
+					var infinite:bool=node.get("infinite",false)
+					if infinite and strategy=="damage_only" and node.key!="arrow":continue
+					var price:float=g.mastery_cost(node.key) if infinite else g.cost(node.key)
+					var score:float=price*(.35 if node.get("col",-2)==col else 1.0)
+					if score<low and price<=g.state.coins:best=node;low=score
+				if best.is_empty():break
+				var before:int=Upgrades.depth(g.state.mastery)
+				if not g.buy(best.key,best.id):
+					push_error("Economy model purchase rejected");break
+				bought+=Upgrades.depth(g.state.mastery)-before
+				if bought>0 and not marks.has("endless"):marks.endless=level
+				var slot_key:="slots_%d" % g.state.up.slots
+				if g.state.up.slots>0 and not marks.has(slot_key):marks[slot_key]=level
+				if g.state.up.draw==Upgrades.CAPS.draw and not marks.has("draw"):marks.draw=level
 			if Upgrades.complete(g.state.up):marks.complete=level
 		else:
 			while true:

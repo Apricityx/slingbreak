@@ -78,7 +78,7 @@ func _run() -> void:
 	check(Progress.valid(original),"native progress envelope validates")
 	var restored:=Sim.new();restored.start(3,JSON.parse_string(JSON.stringify(original)))
 	check(restored.state.skills==sim.state.skills and restored.bricks.size()==sim.bricks.size(),"progress survives JSON roundtrip")
-	var invalid:Dictionary=original.duplicate(true);invalid.state.up.draw=11
+	var invalid:Dictionary=original.duplicate(true);invalid.state.up.draw=17
 	check(not Progress.valid(invalid),"invalid draw upgrade rejected")
 	invalid=original.duplicate(true);invalid.state.board.bricks[0].hp=-1
 	check(not Progress.valid(invalid),"invalid board rejected")
@@ -92,7 +92,7 @@ func _run() -> void:
 	check(not Progress.valid(invalid),"malformed contract targets rejected")
 	invalid=original.duplicate(true);invalid.state.draft={"level":50,"options":["spectral","spectral","unknown"]}
 	check(not Progress.valid(invalid),"unknown and duplicate draft candidates rejected")
-	sim=fresh();sim.state.coins=100000;sim.state.up.draw=9
+	sim=fresh();sim.state.coins=310000;sim.state.up.draw=15
 	check(sim.buy("draw") and is_equal_approx(sim.draw_interval(),0.4),"last draw upgrade reaches bounded 2.5x frequency")
 	check(not sim.buy("draw"),"draw cap enforced")
 	sim=fresh(["titan","blast","lightning","ice"]);sim.state.level=51;sim.generate()

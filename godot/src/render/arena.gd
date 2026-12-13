@@ -31,6 +31,16 @@ func _draw() -> void:
 func _world(point: Vector2) -> Vector2:
 	return (_local_pointer(point) - VIEW_OFFSET) / VIEW_SCALE
 
+func set_shop_visible(open:bool) -> void:
+	# The battle can finish a shot behind the shop. New input belongs only
+	# to the shop, including Space and any second finger on the practice board.
+	set_process_unhandled_input(not open)
+	if open:
+		touch_id=-1
+		if dragging:
+			dragging=false;drag=Vector2.ZERO
+			action.emit("drag",{"active":false})
+
 func _local_pointer(point: Vector2) -> Vector2:
 	# Input positions are viewport coordinates; include the centered canvas
 	# transform used when the background expands beyond the fixed stage.

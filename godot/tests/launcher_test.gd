@@ -84,6 +84,10 @@ func _ui() -> void:
 	check(dock.body.mouse_filter==Control.MOUSE_FILTER_IGNORE and dock.ring.mouse_filter==Control.MOUSE_FILTER_IGNORE,"loading decorations do not steal gameplay input")
 	check(dock.enter._has_point(Vector2(23,23)) and not dock.enter._has_point(Vector2.ZERO),"round button leaves transparent corners clickable underneath")
 	await _capture("loading-light")
+	app.interface._shop();await process_frame
+	check(not dock.visible,"launcher does not overlap the full-page shop")
+	app.interface._close();await process_frame
+	check(dock.visible,"closing the shop restores the launcher")
 	bridge.progress=100;bridge.host_ready=false;app.launcher.poll();await create_timer(.7).timeout
 	check(dock.target_progress==99 and dock.percent.text=="99%" and not dock.enter.visible and dock.enter.disabled,"reported 100 percent without ready cannot show launch")
 	bridge.progress=99;bridge.host_ready=true;app.launcher.poll()

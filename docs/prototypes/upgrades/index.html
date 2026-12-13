@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>永久升级 · 弓引力</title>
+<link rel="stylesheet" href="../../../game/styles/tokens.css">
+<link rel="stylesheet" href="forge.css">
+</head>
+<body>
+<main class="forge" id="forge">
+  <div class="scene">
+    <header>
+      <h1><i data-symbol="MoveUpRight"></i>永久升级</h1>
+      <button class="balance" data-open="trial" title="查看金币和切换关卡"><i data-symbol="Wallet"></i><strong id="coins"></strong></button>
+      <button id="theme" aria-label="切换到深色" title="切换到深色"><i data-symbol="Moon"></i></button>
+      <button data-open="more" aria-label="更多选项" title="更多选项"><i data-symbol="more"></i></button>
+    </header>
+    <section class="field" aria-label="试射场">
+      <button id="range" aria-label="使用当前属性试射">
+        <svg id="demo" aria-hidden="true">
+          <g id="bricks"></g>
+          <path id="aim" stroke="var(--accent-ink)" stroke-dasharray="2 5" opacity=".66" stroke-width="1.6"/>
+          <text id="hit"></text>
+          <g id="sling">
+            <circle r="34" fill="none" stroke="var(--accent-line)" stroke-dasharray="3 3"/>
+            <circle r="26" fill="var(--surface-2)"/>
+            <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M0 3V21M-20 -14 -13 1 0 9 13 1 20 -14" stroke="var(--ink)" stroke-width="5.5"/>
+              <path d="M-20 -14 0 6 20 -14" stroke="var(--accent-bar)" stroke-width="3"/>
+              <g id="projectile" stroke="var(--ink)" stroke-width="2.3">
+                <path d="M0 5V-34M-6 -27 0 -34 6 -27"/>
+                <path d="M-5 2 0 6 5 2" stroke="#f67b65"/>
+              </g>
+            </g>
+          </g>
+        </svg>
+        <span class="launch"><i data-symbol="Play"></i><span id="shotText">试射</span></span>
+      </button>
+      <button data-open="trial" class="trial"><span id="level"></span><i data-symbol="chevron"></i></button>
+      <div id="toast" role="status" aria-live="polite"></div>
+    </section>
+    <nav aria-label="升级类型">
+      <button data-page="0" aria-pressed="true">基础强化</button>
+      <button data-page="1" aria-pressed="false">特性搭配</button>
+      <button data-page="2" aria-pressed="false">无尽成长</button>
+    </nav>
+    <section class="board" aria-label="选择升级项目">
+      <div class="summary">
+        <span id="count"></span>
+        <button data-open="stats">全部属性<i data-symbol="ChevronRight"></i></button>
+      </div>
+      <div id="stars"></div>
+    </section>
+    <section class="detail" aria-label="升级详情">
+      <div class="identity">
+        <h2 id="item"></h2>
+        <span id="levels"></span>
+        <button id="undo" disabled><i data-symbol="Undo2"></i>撤销</button>
+      </div>
+      <div id="detail"></div>
+    </section>
+    <footer id="purchase" aria-label="升级操作"></footer>
+  </div>
+  <div class="shade" id="shade" hidden>
+    <section role="dialog" class="sheet" aria-modal="true" aria-labelledby="heading">
+      <div class="heading"><h2 id="heading"></h2><button id="close" aria-label="关闭"><i data-symbol="X"></i></button></div>
+      <div id="sheetData"></div>
+    </section>
+  </div>
+</main>
+<script src="../../../game/vendor/lucide-subset.js"></script>
+<script src="economy.js"></script>
+<script src="forge.js"></script>
+</body>
+</html>

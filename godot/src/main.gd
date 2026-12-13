@@ -42,6 +42,7 @@ func _ready() -> void:
 	session.events_received.connect(interface.receive_events)
 	arena.action.connect(_action)
 	interface.action.connect(_action)
+	interface.shop_visible.connect(arena.set_shop_visible)
 	get_viewport().size_changed.connect(_resize)
 	_resize()
 	if test_mode: set_process(false)
@@ -68,6 +69,8 @@ func _ready() -> void:
 	if attached and session.ready:
 		if hosted:
 			launcher_dock=LauncherDock.new();launcher_dock.launcher=launcher;add_child(launcher_dock)
+			# The floating launcher would cover the shop's attribute comparison.
+			interface.shop_visible.connect(func(open:bool):launcher_dock.visible=not open)
 			launcher_dock.set_theme_mode(session.frame.theme)
 			launcher_dock.set_reduced(session.frame.reduced)
 			session.changed.connect(func(value:Dictionary):launcher_dock.set_theme_mode(value.theme);launcher_dock.set_reduced(value.reduced))
@@ -153,7 +156,7 @@ func _action(method: String, input: Dictionary) -> void:
 			# Join any old autosave before replacing it with the new run. Reset
 			# must survive closing immediately, not wait for the next save tick.
 			if not session.save():interface.show_error("游戏已重置，但无法保存到本机，请检查存储空间后重试")
-		elif method in ["choose", "buy", "reroll", "swap", "developer", "seenVariant"]: session.request_save()
+		elif method in ["choose", "buy", "perk", "undoUpgrade", "reroll", "swap", "developer", "seenVariant"]: session.request_save()
 
 func _resize() -> void:
 	# Stage layout remains fixed; AspectAdapter only adjusts whole-canvas scaling.

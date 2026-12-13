@@ -49,11 +49,11 @@ func build(owner:Control) -> void:
 	v.button(root,"恢复该关默认数量",func():ui._developer_command({"operation":"count","level":level.value,"value":null}))
 	v.button(root,"跳转 / 重建所选关卡",func():ui._developer_command({"operation":"level","value":level.value}))
 	section("存档数值与升级")
-	var labels:Dictionary={"coins":"金币","total":"累计收益","best":"最佳收益","rerolls":"刷新次数","power":"弹弓等级","arrow":"箭矢等级","brick":"砖块等级","draw":"拉弦等级","comboCap":"连击升级","slots":"额外槽位","rerollCap":"额外刷新容量"}
+	var labels:Dictionary={"coins":"金币","total":"累计收益","best":"最佳收益","rerolls":"刷新次数","power":"弹弓等级","arrow":"伤害等级","pierce":"穿透等级","brick":"砖块等级","draw":"拉弦等级","comboCap":"连击升级","slots":"额外槽位","rerollCap":"额外刷新容量"}
 	for key in labels:
 		v.text(root,labels[key],12,"text-2")
 		var row:HBoxContainer=v.row(root,6)
-		var maximum:float={"draw":10,"slots":3,"rerollCap":4,"rerolls":f.rerollCap}.get(key,10000 if f.up.has(key) else 1e18)
+		var maximum:float=Developer.Progress.UpgradeTree.CAPS.get(key,f.rerollCap if key=="rerolls" else 1e18)
 		var field:=number(row,f.up[key] if f.up.has(key) else f.get(key,0),0,maximum)
 		field.name="DeveloperState_"+key
 		v.button(row,"应用",func():ui._developer_command({"operation":"state","key":key,"value":field.value}))

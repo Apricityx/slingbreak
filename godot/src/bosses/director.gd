@@ -99,14 +99,14 @@ func hurt(amount:float,point:Vector2) -> void:
 	g.revision+=1
 
 func pay(arrow:RefCounted,point:Vector2,scale:float=1) -> void:
-	var money:float=round(g.reward("gold",maxi(1,arrow.kills),point)*scale)
+	var money:float=round(g.reward("gold",maxi(1,arrow.kills),point,null,false)*scale)
 	fight.paid+=money;g.state.coins+=money;g.level_money+=money;g.shot_money+=money
 	g.fx.floating(point,"+%d" % money,Color(palette().text),15)
 
 func strike(arrow:RefCounted,point:Vector2,multiplier:float) -> bool:
 	if dying_at>=0 or g.time<arrow.flags.get("bossAt",-1) or arrow.flags.get("bossHits",0)>=6:return false
 	arrow.flags.bossAt=g.time+0.12;arrow.flags.bossHits=arrow.flags.get("bossHits",0)+1
-	fight.hits+=1;pay(arrow,point);hurt(arrow.damage*multiplier,point)
+	fight.hits+=1;pay(arrow,point);hurt(arrow.damage*multiplier*g.UpgradeTree.boss_hit_scale(g.state.perks,arrow.flags.bossHits==1),point)
 	g.bounce(arrow);g.cue("eye_hit" if boss_id=="eye" else "eyehit",1,point.x);g.hitstop(0.06)
 	return true
 

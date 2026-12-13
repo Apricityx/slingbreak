@@ -228,7 +228,10 @@ func projectile_hit(brick: RefCounted, arrow: RefCounted) -> void:
 	var hp=brick.hp
 	var frozen=2 if brick.frozen else 1
 	var base=arrow.damage
-	var amount=base
+	var normal:bool=brick.type=="normal"
+	var amount:float=base*g.UpgradeTree.brick_hit_scale(g.state.perks,normal and not arrow.flags.has("normalHit"),arrow.flags.has("brickHit"))
+	arrow.flags.brickHit=true
+	if normal:arrow.flags.normalHit=true
 	if rank("overkill"):amount+=arrow.flags.get("storedForce",0);arrow.flags.storedForce=0
 	if rank("rhythm"):
 		arrow.flags.beats=arrow.flags.get("beats",0)+1

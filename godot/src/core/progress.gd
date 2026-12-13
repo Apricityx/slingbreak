@@ -1,6 +1,6 @@
 extends RefCounted
 ## Validate external progress before changing a live session or either save file.
-const UPGRADES := ["power","arrow","brick","draw","comboCap","slots","rerollCap"]
+const UPGRADES := ["power","arrow","pierce","brick","draw","comboCap","slots","rerollCap"]
 const BOSSES := ["eye","clock","serpent","forge"]
 const UpgradeTree=preload("res://src/core/upgrade_tree.gd")
 static var known_skills:Dictionary={}
@@ -11,12 +11,32 @@ static func skill_ids() -> Dictionary:
 	return known_skills
 
 static func defaults() -> Dictionary:
-	return {"level":1,"coins":0.0,"total":0,"best":0,"comboRulesVersion":2,"legacyBest":0,"up":{"power":0,"arrow":0,"brick":0,"draw":0,"comboCap":0,"slots":0,"rerollCap":0},"mastery":{"arrow":0,"brick":0,"comboCap":0},"rerolls":0,"rerollGrantLevel":0,"sound":true,"volume":100,"performanceMode":false,"board":null,"skills":{},"skillScopeVersion":3,"skillGateVersion":1,"skillChosenLevel":0,"draft":null,"swapOffer":null,"skillRuntime":null,"milestone":null,"bossOverride":null,"achievements":{}}
+	return {"level":1,"coins":0.0,"total":0,"best":0,"comboRulesVersion":2,"legacyBest":0,"upgradeVersion":2,"perks":[],"up":{"pierce":0,"power":0,"arrow":0,"brick":0,"draw":0,"comboCap":0,"slots":0,"rerollCap":0},"mastery":{"arrow":0,"brick":0,"comboCap":0},"rerolls":0,"rerollGrantLevel":0,"sound":true,"volume":100,"performanceMode":false,"board":null,"skills":{},"skillScopeVersion":3,"skillGateVersion":1,"skillChosenLevel":0,"draft":null,"swapOffer":null,"skillRuntime":null,"milestone":null,"bossOverride":null,"achievements":{}}
 
 static func finite_number(value: Variant, low: float, high: float, integer: bool=false) -> bool:
 	if not (value is int or value is float):return false
 	var number:=float(value)
 	return is_finite(number) and number>=low and number<=high and (not integer or number==floor(number))
+
+## Version 1 used seven stats, and every fourth damage rank granted penetration.
+## Convert only at load, after validating the unmodified external payload.
+static func migrate_upgrades(saved:Dictionary) -> void:
+	if saved.has("upgradeVersion"):return
+	var up:Dictionary=saved.up
+	up.pierce=mini(4,int(up.get("arrow",0))/4)
+	for key in UpgradeTree.PREVIOUS_CAPS:
+		var previous:int=UpgradeTree.PREVIOUS_CAPS[key]
+		var rank:int=mini(previous,int(up.get(key,0)))
+		up[key]=ceili(float(rank)*UpgradeTree.CAPS[key]/previous)
+		# A partial draw or power investment must not slow a returning player.
+		if key=="power":
+			while up.power<UpgradeTree.CAPS.power and UpgradeTree.speed(up.power,[])<24+11*(1-exp(-rank/9.0)):up.power+=1
+		if key=="draw":
+			while up.draw<UpgradeTree.CAPS.draw and UpgradeTree.interval(up.draw,[])>(100-6*rank)/100.0:up.draw+=1
+	for key in saved.get("mastery",{}):
+		# The logarithmic progression unit changed from 12 ranks to 36.
+		saved.mastery[key]=mini(UpgradeTree.MAX_RANK,3*int(saved.mastery[key]))
+	saved.upgradeVersion=2
 
 static func valid(payload: Dictionary) -> bool:
 	if payload.get("format")!="slingbreak-progress" or payload.get("version")!=1 or not payload.get("state") is Dictionary:return false
@@ -24,14 +44,26 @@ static func valid(payload: Dictionary) -> bool:
 	for key in ["level","coins","total","best"]:
 		if not finite_number(candidate.get(key),1 if key=="level" else 0,100000 if key=="level" else 1e18,key!="coins"):return false
 	if not candidate.get("up") is Dictionary:return false
-	for key in UPGRADES:
-		if not finite_number(candidate.up.get(key,0),0,{"draw":10,"slots":3,"rerollCap":4}.get(key,10000),true):return false
-	if candidate.has("mastery"):
-		if not candidate.mastery is Dictionary or candidate.mastery.size()>3:return false
-		for key in candidate.mastery:
-			if key not in UpgradeTree.MASTERY_KEYS or not finite_number(candidate.mastery[key],0,1e12,true):return false
-		if candidate.mastery.values().any(func(value):return value>0):
-			if not UpgradeTree.complete(candidate.up):return false
+	var legacy:bool=not candidate.has("upgradeVersion")
+	if not legacy and candidate.upgradeVersion!=2:return false
+	var caps:Dictionary=UpgradeTree.PREVIOUS_CAPS if legacy else UpgradeTree.CAPS
+	for key in caps:
+		var maximum:int=10000 if legacy and key not in ["draw","slots","rerollCap"] else caps[key]
+		if not finite_number(candidate.up.get(key,0),0,maximum,true):return false
+	var mastery:Variant=candidate.get("mastery",{})
+	if not mastery is Dictionary or mastery.size()>3:return false
+	for key in mastery:
+		if key not in UpgradeTree.MASTERY_KEYS or not finite_number(mastery[key],0,UpgradeTree.MAX_RANK,true):return false
+		if mastery[key]==0:continue
+		if legacy:
+			for stat in caps:
+				if candidate.up.get(stat,0)<caps[stat]:return false
+		elif not UpgradeTree.mastery_open(candidate.up,key):return false
+	var perks:Variant=candidate.get("perks",[])
+	if not perks is Array:return false
+	if not perks.is_empty() and (legacy or perks.size()>UpgradeTree.perk_slots(candidate.up)):return false
+	for id in perks:
+		if not id is String or perks.count(id)!=1 or not UpgradeTree.unlocked(UpgradeTree.perk(id),candidate.up,mastery):return false
 	if candidate.has("skills") and not candidate.skills is Dictionary:return false
 	if candidate.get("skills",{}).size()>81:return false
 	var ids:=skill_ids()

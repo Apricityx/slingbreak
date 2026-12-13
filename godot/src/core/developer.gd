@@ -55,8 +55,14 @@ func apply(s:RefCounted,input:Dictionary) -> bool:
 			if not enabled:return false
 			var key:String=input.get("key","")
 			if key in Progress.UPGRADES:
-				if not Progress.finite_number(input.get("value"),0,{"draw":10,"slots":3,"rerollCap":4}.get(key,10000),true):return false
-				s.state.up[key]=int(input.value)
+				if not Progress.finite_number(input.get("value"),0,Progress.UpgradeTree.CAPS[key],true):return false
+				var next:Dictionary=s.state.up.duplicate()
+				next[key]=int(input.value)
+				for stat in s.state.mastery:
+					if s.state.mastery[stat]>0 and not Progress.UpgradeTree.mastery_open(next,stat):return false
+				s.state.up=next
+				s.state.perks=s.state.perks.filter(func(id):return Progress.UpgradeTree.unlocked(Progress.UpgradeTree.perk(id),next,s.state.mastery)).slice(0,Progress.UpgradeTree.perk_slots(next))
+				s.state.rerolls=mini(s.state.rerolls,s.reroll_cap())
 				while s.state.skills.size()>s.slots:s.state.skills.erase(s.state.skills.keys()[-1])
 			elif key in ["coins","total","best","rerolls"]:
 				if not Progress.finite_number(input.get("value"),0,s.reroll_cap() if key=="rerolls" else 1e18,key!="coins"):return false
